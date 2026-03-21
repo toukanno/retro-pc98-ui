@@ -1,1 +1,171 @@
-<\!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PC-98風レトロUIコンポーネント集</title><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Noto Sans JP',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem}h1{font-size:2.5rem;margin-bottom:.5rem}.sub{color:#94a3b8;margin-bottom:2rem}.badge{display:inline-block;padding:.4rem 1rem;background:rgba(56,189,248,.1);border:1px solid rgba(56,189,248,.3);border-radius:999px;color:#38bdf8;font-size:.85rem;margin-bottom:1.5rem}.desc{max-width:400px;color:#94a3b8;line-height:1.8}.wip{margin-top:2rem;padding:1rem 2rem;background:rgba(255,255,255,.05);border-radius:8px;font-size:.85rem;color:#64748b}</style></head><body><div style="font-size:4rem;margin-bottom:1rem">🚧</div><h1>💾 PC-98風UI PC-98風レトロUIコンポーネント集</h1><p class="sub">retro-pc98-ui</p><div class="badge">開発中</div><p class="desc">このアプリは現在開発中です。もうすぐ遊べるようになります！</p><div class="wip">🛠 Under Construction — Coming Soon</div></body></html>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PC-98風UI</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+@font-face{font-family:'PC98';src:local('Courier New'),local('monospace')}
+body{font-family:'Courier New',monospace;background:#000010;color:#00ffff;min-height:100vh;overflow:hidden;cursor:default;font-size:14px}
+.screen{width:100vw;height:100vh;position:relative;background:#000010;padding:2px}
+.taskbar{position:fixed;bottom:0;left:0;right:0;height:24px;background:#000080;border-top:2px solid #00aaaa;display:flex;align-items:center;padding:0 4px;gap:4px;z-index:100}
+.taskbar-btn{padding:1px 8px;background:#000040;border:1px solid #00aaaa;color:#00ffff;cursor:pointer;font-family:inherit;font-size:12px;height:18px}
+.taskbar-btn:hover{background:#0000aa}
+.taskbar-btn.active{background:#0000aa;border-color:#ffffff}
+.clock-display{margin-left:auto;color:#ffff00;font-size:12px}
+.window{position:absolute;border:2px solid #00aaaa;background:#000020;min-width:200px;min-height:100px;box-shadow:4px 4px 0 rgba(0,170,170,.2)}
+.window .titlebar{background:#000080;color:#ffffff;padding:2px 4px;display:flex;align-items:center;cursor:move;user-select:none;height:20px;font-size:12px}
+.window .titlebar .title{flex:1}
+.window .titlebar .close{width:16px;height:16px;background:#aa0000;border:1px solid #ff0000;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px}
+.window .titlebar .close:hover{background:#ff0000}
+.window .body{padding:4px;font-size:12px;overflow:auto}
+.menu-bar{background:#000040;border-bottom:1px solid #004444;padding:1px 2px;display:flex;gap:2px}
+.menu-item{padding:1px 6px;cursor:pointer;font-size:11px}
+.menu-item:hover{background:#0000aa;color:#ffffff}
+.file-list{list-style:none;padding:2px}
+.file-list li{padding:2px 4px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.file-list li:hover{background:#000080;color:#ffffff}
+.file-list li.selected{background:#0000aa;color:#ffffff}
+.file-icon{color:#ffff00;width:16px;text-align:center}
+.editor textarea{width:100%;height:100%;background:#000010;color:#00ff00;border:none;font-family:inherit;font-size:13px;resize:none;outline:none;padding:4px}
+.status-bar{background:#000040;border-top:1px solid #004444;padding:1px 4px;font-size:10px;color:#00aaaa}
+.dialog{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:200;border:2px solid #ffff00;background:#000020;padding:0;min-width:260px}
+.dialog .titlebar{background:#aaaa00;color:#000000}
+.dialog-body{padding:12px;text-align:center;font-size:12px}
+.dialog-body button{padding:2px 16px;background:#000040;border:1px solid #00aaaa;color:#00ffff;cursor:pointer;font-family:inherit;margin:8px 4px 0;font-size:12px}
+.dialog-body button:hover{background:#0000aa}
+.boot-text{position:fixed;top:0;left:0;width:100%;height:100%;background:#000010;z-index:999;padding:20px;font-size:13px;color:#aaaaaa;overflow:hidden}
+.boot-text .cursor{animation:blink 1s infinite}
+@keyframes blink{0%,50%{opacity:1}51%,100%{opacity:0}}
+.hidden{display:none}
+.about-logo{font-size:10px;line-height:1.2;color:#00ffff;white-space:pre;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="boot-text" id="boot"></div>
+<div class="screen hidden" id="desktop">
+  <div class="taskbar">
+    <button class="taskbar-btn" onclick="toggleWindow('files')">ファイル</button>
+    <button class="taskbar-btn" onclick="toggleWindow('editor')">エディタ</button>
+    <button class="taskbar-btn" onclick="toggleWindow('clock')">時計</button>
+    <button class="taskbar-btn" onclick="showAbout()">情報</button>
+    <span class="clock-display" id="taskClock">00:00:00</span>
+  </div>
+</div>
+<script>
+// Boot sequence
+const bootLines=['NEC PC-9801 BIOS Version 1.30','Copyright (C) NEC Corporation 1992','','メモリテスト... 640KB OK','拡張メモリ... 15360KB OK','','HDDチェック中...','  C: MS-DOS 5.0  [OK]','','CONFIG.SYS 読み込み中...','AUTOEXEC.BAT 実行中...','','A:\\>cd desktop','A:\\DESKTOP>run shell.exe','','システム起動完了。'];
+let bootIdx=0;
+function bootSequence(){
+  if(bootIdx<bootLines.length){
+    const el=document.getElementById('boot');
+    el.innerHTML+=bootLines[bootIdx]+'<br>';
+    bootIdx++;
+    setTimeout(bootSequence,bootIdx===4?500:bootIdx===7?300:150);
+  }else{
+    document.getElementById('boot').innerHTML+='<span class="cursor">_</span>';
+    setTimeout(()=>{document.getElementById('boot').classList.add('hidden');document.getElementById('desktop').classList.remove('hidden');createWindows()},800);
+  }
+}
+setTimeout(bootSequence,500);
+
+let windows={},zIdx=10,dragState=null;
+const files=[
+  {name:'README.TXT',icon:'📄',content:'PC-98風UIシミュレーター\n\nこのプログラムはNEC PC-9801の\nユーザーインターフェースを\n再現したものです。\n\n操作方法:\n- ウィンドウをドラッグで移動\n- タスクバーでウィンドウ切替\n- エディタでテキスト編集'},
+  {name:'HELLO.BAS',icon:'💾',content:'10 PRINT "PC-98風UIへようこそ！"\n20 PRINT "BASICプログラム"\n30 FOR I=1 TO 10\n40 PRINT I;"番目のループ"\n50 NEXT I\n60 END'},
+  {name:'MEMO.TXT',icon:'📄',content:'買い物リスト:\n- たまご\n- 牛乳\n- パン\n\nTODO:\n- レポート提出\n- 部屋の掃除'},
+  {name:'GAME.DAT',icon:'🎮',content:'[SAVE DATA]\nPlayer: ゆうしゃ\nLevel: 42\nHP: 999/999\nMP: 250/250\nGold: 128500'},
+  {name:'SYSTEM.INI',icon:'⚙️',content:'[System]\nCPU=V30 10MHz\nRAM=640KB\nVRAM=256KB\nDisplay=640x400\nColor=16色\nSound=FM音源(YM2203)'},
+];
+let selectedFile=0,editorContent='';
+
+function createWindow(id,title,x,y,w,h,content){
+  const win=document.createElement('div');win.className='window';win.id='win-'+id;
+  win.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px;z-index:${++zIdx}`;
+  win.innerHTML=`<div class="titlebar" onmousedown="startDrag(event,'${id}')"><span class="title">${title}</span><div class="close" onclick="closeWindow('${id}')">x</div></div>${content}`;
+  document.getElementById('desktop').appendChild(win);
+  windows[id]={el:win,visible:true};
+  win.addEventListener('mousedown',()=>{win.style.zIndex=++zIdx});
+}
+function createWindows(){
+  // File Manager
+  const fileHTML=`<div class="menu-bar"><span class="menu-item">ファイル(F)</span><span class="menu-item">編集(E)</span><span class="menu-item">表示(V)</span></div>
+    <div class="body" style="height:calc(100% - 58px)"><div style="color:#ffff00;font-size:11px;margin-bottom:4px">A:\\DESKTOP\\</div>
+    <ul class="file-list" id="fileList"></ul></div><div class="status-bar">${files.length}個のファイル</div>`;
+  createWindow('files','ファイルマネージャ',20,20,280,300,fileHTML);
+  renderFileList();
+
+  // Editor
+  const edHTML=`<div class="menu-bar"><span class="menu-item">ファイル(F)</span><span class="menu-item">編集(E)</span><span class="menu-item" onclick="clearEditor()">新規(N)</span></div>
+    <div class="body editor" style="height:calc(100% - 40px);padding:0"><textarea id="editorArea" spellcheck="false">PC-98風テキストエディタへようこそ。\n\nここに自由にテキストを入力できます。</textarea></div>
+    <div class="status-bar" id="edStatus">行:1 列:1</div>`;
+  createWindow('editor','テキストエディタ',320,30,300,280,edHTML);
+  document.getElementById('editorArea').addEventListener('input',updateEditorStatus);
+  document.getElementById('editorArea').addEventListener('click',updateEditorStatus);
+
+  // Clock
+  const clkHTML=`<div class="body" style="text-align:center;padding:12px">
+    <div style="font-size:28px;color:#ffff00;letter-spacing:4px" id="bigClock">00:00:00</div>
+    <div style="font-size:12px;color:#00aaaa;margin-top:8px" id="bigDate">----/--/--</div>
+    <div style="margin-top:12px;font-size:10px;color:#006666">PC-9801 内蔵時計</div></div>`;
+  createWindow('clock','時計',180,180,200,140,clkHTML);
+}
+function renderFileList(){
+  const el=document.getElementById('fileList');if(!el)return;
+  el.innerHTML=files.map((f,i)=>`<li class="${i===selectedFile?'selected':''}" onclick="selectFile(${i})" ondblclick="openFile(${i})"><span class="file-icon">${f.icon}</span>${f.name}</li>`).join('');
+}
+function selectFile(i){selectedFile=i;renderFileList()}
+function openFile(i){
+  document.getElementById('editorArea').value=files[i].content;
+  updateEditorStatus();showWindow('editor');
+}
+function clearEditor(){document.getElementById('editorArea').value='';updateEditorStatus()}
+function updateEditorStatus(){
+  const ta=document.getElementById('editorArea');const txt=ta.value.substring(0,ta.selectionStart);
+  const lines=txt.split('\n');document.getElementById('edStatus').textContent=`行:${lines.length} 列:${lines[lines.length-1].length+1} | ${ta.value.length}文字`;
+}
+function toggleWindow(id){if(windows[id]){windows[id].visible?closeWindow(id):showWindow(id)}}
+function closeWindow(id){if(windows[id]){windows[id].el.style.display='none';windows[id].visible=false}}
+function showWindow(id){if(windows[id]){windows[id].el.style.display='block';windows[id].visible=true;windows[id].el.style.zIndex=++zIdx}}
+function startDrag(e,id){
+  const win=windows[id].el;const rect=win.getBoundingClientRect();
+  dragState={id,ox:e.clientX-rect.left,oy:e.clientY-rect.top};
+  win.style.zIndex=++zIdx;e.preventDefault();
+}
+document.addEventListener('mousemove',e=>{
+  if(!dragState)return;const win=windows[dragState.id].el;
+  win.style.left=Math.max(0,e.clientX-dragState.ox)+'px';win.style.top=Math.max(0,e.clientY-dragState.oy)+'px';
+});
+document.addEventListener('mouseup',()=>{dragState=null});
+// Touch drag
+document.addEventListener('touchstart',e=>{
+  const tb=e.target.closest('.titlebar');if(!tb)return;
+  const win=tb.closest('.window');const id=win.id.replace('win-','');
+  const rect=win.getBoundingClientRect();const t=e.touches[0];
+  dragState={id,ox:t.clientX-rect.left,oy:t.clientY-rect.top};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!dragState)return;const win=windows[dragState.id].el;const t=e.touches[0];
+  win.style.left=Math.max(0,t.clientX-dragState.ox)+'px';win.style.top=Math.max(0,t.clientY-dragState.oy)+'px';
+},{passive:true});
+document.addEventListener('touchend',()=>{dragState=null});
+
+function showAbout(){
+  const d=document.createElement('div');d.className='dialog';d.id='aboutDlg';
+  d.innerHTML=`<div class="titlebar"><span class="title">バージョン情報</span><div class="close" onclick="this.closest('.dialog').remove()">x</div></div>
+    <div class="dialog-body"><div class="about-logo">  ____   ____   ___   ___ \n |  _ \\ / ___| / _ \\ ( _ )\n | |_) | |    | (_) |/ _ \\\n |  __/| |___  \\__, | (_) |\n |_|    \\____|   /_/ \\___/</div>
+    <div>PC-98風UI シミュレーター</div><div style="color:#00aaaa;margin-top:4px">Version 1.0</div>
+    <div style="color:#666;margin-top:4px;font-size:10px">NEC PC-9801シリーズの<br>UIを再現したWebアプリ</div>
+    <button onclick="this.closest('.dialog').remove()">OK</button></div>`;
+  document.getElementById('desktop').appendChild(d);
+}
+// Clock update
+setInterval(()=>{
+  const n=new Date();const ts=n.toTimeString().slice(0,8);const ds=n.getFullYear()+'/'+(n.getMonth()+1).toString().padStart(2,'0')+'/'+n.getDate().toString().padStart(2,'0');
+  document.getElementById('taskClock').textContent=ts;
+  const bc=document.getElementById('bigClock');if(bc){bc.textContent=ts;document.getElementById('bigDate').textContent=ds}
+},1000);
+</script>
+</body>
+</html>
