@@ -1,0 +1,8 @@
+{
+  "description": "PC-98風UIシミュレーター（単一HTMLファイル）",
+  "name": "retro-pc98-ui",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}
