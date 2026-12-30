@@ -28,3 +28,11 @@ open index.html
 ```bash
 npm test   # node --test（依存関係なし、Node.js 18以降）
 ```
+
+## デモ
+
+https://toukanno.github.io/retro-pc98-ui/
+
+## ライセンス
+
+[MIT License](LICENSE)
